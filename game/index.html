@@ -3,17 +3,90 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Block Dodger</title>
-<style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #11141b; }
-  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-  /* Read aloud, never shown: the status line screen readers announce. */
-  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-</style>
+<title>Gravity Workshop — a physics sandbox game</title>
+<link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
-<canvas id="game" aria-label="Block Dodger: move the paddle left and right to dodge falling blocks and catch coins"></canvas>
+<div id="app">
+  <aside id="toolbar">
+    <h2>TOOLS</h2>
+    <button class="toolbtn active" data-tool="drag">✥ Drag / Move</button>
+    <button class="toolbtn" data-tool="spawn">＋ Spawn Part</button>
+    <button class="toolbtn" data-tool="pin">◉ Pin Joint</button>
+    <button class="toolbtn" data-tool="rope">〰 Rope</button>
+    <button class="toolbtn" data-tool="spring">⚡ Spring</button>
+    <button class="toolbtn" data-tool="erase">⌫ Erase</button>
+    <button class="toolbtn" data-tool="bomb">💣 Bomb</button>
+
+    <h2>SPAWN PART</h2>
+    <button class="spawnbtn active" data-spawn="crate">▦ Crate</button>
+    <button class="spawnbtn" data-spawn="ball">● Ball</button>
+    <button class="spawnbtn" data-spawn="plank">▬ Plank</button>
+    <button class="spawnbtn" data-spawn="wheel">◎ Wheel</button>
+    <button class="spawnbtn" data-spawn="ramp">◢ Ramp Block</button>
+    <button class="spawnbtn" data-spawn="car">🚗 Car</button>
+    <button class="spawnbtn" data-spawn="thruster">🔥 Thruster Block</button>
+    <button class="spawnbtn" data-spawn="balloon">🎈 Balloon Ball</button>
+
+    <h2>MATERIAL</h2>
+    <div id="materials"></div>
+
+    <h2>WORKSHOP</h2>
+    <button class="toolbtn" id="btn-topple">💥 TOPPLE IT!</button>
+    <button class="toolbtn" id="btn-snap">🧲 Grid Snap: ON</button>
+    <button class="toolbtn" id="btn-demo">🏗 Rebuild Demo</button>
+  </aside>
+
+  <div id="main">
+    <div id="topbar">
+      <div class="title">GRAVITY WORKSHOP<small>PHYSICS SANDBOX</small></div>
+      <label>Mission
+        <select id="mission">
+          <option value="free">Free Play</option>
+          <option value="delivery">Delivery</option>
+          <option value="bridge">Bridge</option>
+          <option value="demolition">Demolition</option>
+          <option value="tower">Tower</option>
+        </select>
+      </label>
+      <button id="btn-restart" title="Restart this mission">↺ Restart</button>
+      <label>Gravity
+        <select id="gravity">
+          <option value="moon">Moon · 160</option>
+          <option value="earth" selected>Earth · 980</option>
+          <option value="jupiter">Jupiter · 2400</option>
+          <option value="zero">Zero-G · 0</option>
+          <option value="custom">Custom slider</option>
+        </select>
+      </label>
+      <input id="grav-slider" type="range" min="0" max="2400" step="20" value="980" style="width:90px">
+      <button id="btn-pause">⏸ Pause</button>
+      <button id="btn-slow">🐌 Slow-Mo</button>
+      <button id="btn-clear" class="warn">🗑 Clear Scene</button>
+      <div id="goal">Build anything. Topple it. Build it better.</div>
+      <div id="hud">parts: 0 · lost: 0</div>
+    </div>
+
+    <div id="stage">
+      <canvas id="game" aria-label="Gravity Workshop: a physics sandbox. Spawn parts, connect them, and complete missions."></canvas>
+      <div id="banner"></div>
+      <div id="hint"></div>
+    </div>
+
+    <div id="bottombar">
+      <b>Drag</b> move part · <b>Q / E</b> rotate selected · <b>A / D</b> drive the car ·
+      <b>B</b> bomb at cursor · <b>Space</b> pause · <b>R</b> restart mission · <b>1–6</b> tools · click two parts to connect them with the Pin / Rope / Spring tool
+    </div>
+  </div>
+</div>
 <p id="status" role="status" aria-live="polite"></p>
-<script type="module" src="./src/main.js"></script>
+
+<script src="./src/engine.js"></script>
+<script src="./src/bodies.js"></script>
+<script src="./src/joints.js"></script>
+<script src="./src/tools.js"></script>
+<script src="./src/missions.js"></script>
+<script src="./src/render.js"></script>
+<script src="./src/game.js"></script>
 </body>
 </html>

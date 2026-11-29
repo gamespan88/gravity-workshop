@@ -1,5 +1,1 @@
-[
-  { "name": "1-start.jpg", "query": "?shot=start&seed=1" },
-  { "name": "2-play.jpg", "query": "?shot=play&seed=1" },
-  { "name": "3-end.jpg", "query": "?shot=end&seed=1" }
-]
+[{"name":"1-cover.jpg","query":"?shot=free"},{"name":"2-collapse.jpg","query":"?shot=collapse"},{"name":"3-bridge.jpg","query":"?shot=bridge"},{"name":"4-demolition.jpg","query":"?shot=demolition"}]

@@ -1,0 +1,49 @@
+/* GRAVITY WORKSHOP — style.css: page layout and workshop chrome.
+   Dark blueprint theme; the canvas world is drawn by render.js. */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #141d27; color: #e8eef4;
+  font-family: system-ui, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+#app { display: flex; height: 100vh; }
+
+/* left toolbar */
+#toolbar { width: 172px; flex: 0 0 172px; background: #1b2836; border-right: 2px solid #31465c;
+  padding: 10px 8px; overflow-y: auto; }
+#toolbar h2 { font-size: 12px; letter-spacing: 1.5px; color: #9fc3e5; margin: 12px 2px 6px; }
+#toolbar h2:first-child { margin-top: 0; }
+.toolbtn, .spawnbtn, .matbtn { display: block; width: 100%; margin: 4px 0; padding: 7px 8px;
+  background: #26374a; color: #e8eef4; border: 1px solid #3d5875; border-radius: 6px;
+  font-size: 13px; text-align: left; cursor: pointer; }
+.toolbtn:hover, .spawnbtn:hover, .matbtn:hover { background: #30465f; }
+.toolbtn.active, .spawnbtn.active, .matbtn.active { background: #b9824e; border-color: #ffd94d; color: #14100a; font-weight: 700; }
+.matbtn .swatch { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 7px; border: 1px solid rgba(0,0,0,0.4); vertical-align: -1px; }
+
+/* main column */
+#main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+#topbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  background: #1b2836; border-bottom: 2px solid #31465c; padding: 7px 10px; }
+#topbar .title { font-size: 19px; font-weight: 800; letter-spacing: 1px; color: #ffd94d; margin-right: 6px; }
+#topbar .title small { display: block; font-size: 10px; letter-spacing: 2px; color: #9fc3e5; font-weight: 600; }
+#topbar button, #topbar select { background: #26374a; color: #e8eef4; border: 1px solid #3d5875;
+  border-radius: 6px; padding: 6px 9px; font-size: 13px; cursor: pointer; }
+#topbar button:hover { background: #30465f; }
+#topbar button.warn { background: #6e2f35; border-color: #a04a52; }
+#topbar label { font-size: 12px; color: #9fc3e5; }
+#goal { flex: 1 1 220px; font-size: 13.5px; color: #ffe9a8; text-align: center; }
+#hud { font-size: 12.5px; color: #9fc3e5; white-space: nowrap; }
+
+#stage { position: relative; flex: 1; min-height: 0; background: #20303f; }
+#game { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+#banner { position: absolute; left: 50%; top: 34%; transform: translate(-50%, -50%) scale(0.9);
+  background: rgba(16, 42, 26, 0.92); border: 3px solid #50dc82; color: #d8ffe4; border-radius: 14px;
+  padding: 22px 34px; font-size: 27px; font-weight: 800; text-align: center; opacity: 0;
+  pointer-events: none; transition: opacity 0.25s, transform 0.25s; max-width: 80%; }
+#banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+#banner small { display: block; font-size: 14px; font-weight: 600; color: #9fe8bb; margin-top: 8px; }
+#hint { position: absolute; left: 12px; bottom: 10px; background: rgba(20,29,39,0.85);
+  border: 1px solid #3d5875; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; color: #cfe3f5;
+  pointer-events: none; max-width: 55%; }
+
+#bottombar { background: #1b2836; border-top: 2px solid #31465c; padding: 6px 10px;
+  font-size: 12.5px; color: #9fc3e5; text-align: center; }
+#bottombar b { color: #e8eef4; }
+#status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
