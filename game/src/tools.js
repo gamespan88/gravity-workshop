@@ -9,7 +9,7 @@ window.GW = window.GW || {};
 GW.Tools = (function () {
   var state = {
     tool: 'drag',            // drag | spawn | pin | rope | spring | erase | bomb
-    spawnKind: 'crate',      // crate | ball | plank | wheel | ramp | car | thruster | balloon
+    spawnKind: 'crate',      // crate | ball | plank | wheel | ramp | car | thruster | balloon | cannon
     material: 'wood',
     snap: true,
     connectFirst: null,      // first body picked in a connect mode {body, x, y}
@@ -54,6 +54,8 @@ GW.Tools = (function () {
       b = B.ball(x, y, 20, 'rubber'); b.part = 'balloon';
       b.attachments.push('balloon');
       b.forceFn = function (bb, dt, w) { GW.Joints.balloonForce(1.35)(bb, dt, w); };
+    } else if (k === 'cannon') {
+      b = GW.Cannon.make(x, y);
     } else if (k === 'car') {
       GW.Tools.spawnCar(world, x, y);
       if (state.onChange) state.onChange();
@@ -87,6 +89,24 @@ GW.Tools = (function () {
     var car = { chassis: chassis, wheels: [w1, w2], cargo: cargo };
     world.lastCar = car;
     return car;
+  }
+
+  /* The Machine Kit: one click plants a ready-made mini contraption —
+   * a ramp block with a ball resting on top and four standing domino
+   * planks in a row beside it. Nudge the ball and the machine runs:
+   * ball drops, rolls, and the dominoes go over one by one.
+   * (x, y) is the floor line the kit stands on. */
+  function spawnMachineKit(world, x, y) {
+    var B = GW.Bodies;
+    world.addBody(B.ramp(x, y - 24, 120, 48, 'wood'));
+    world.addBody(B.ball(x - 28, y - 48 - 18, 18, 'rubber'));
+    for (var i = 0; i < 4; i++) {
+      var d = B.plank(x + 105 + i * 46, y - 32, 64, 'wood');
+      d.angle = Math.PI / 2;   // stood on end: a 16-wide, 64-tall domino
+      world.addBody(d);
+    }
+    if (GW.Game.hint) GW.Game.hint('Machine Kit placed — nudge the ball and watch the dominoes fall.');
+    if (state.onChange) state.onChange();
   }
 
   function explode(world, x, y, radius, power) {
@@ -174,6 +194,7 @@ GW.Tools = (function () {
 
   return {
     state: state, bodyAt: bodyAt, spawnAt: spawnAt, spawnCar: spawnCar,
+    spawnMachineKit: spawnMachineKit,
     explode: explode, pointerDown: pointerDown, pointerMove: pointerMove,
     pointerUp: pointerUp, rotateSelected: rotateSelected, snap: snap
   };

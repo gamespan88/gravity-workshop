@@ -1,6 +1,6 @@
 'use strict';
 /* GRAVITY WORKSHOP — missions.js
- * The four challenges: each sets up a scene, states one clear goal, checks
+ * The five challenges: each sets up a scene, states one clear goal, checks
  * its win condition every step and raises the win banner. Free play is
  * mission "free" — no setup, no check. Goals beyond free play, per the brief.
  * One job: define challenges. Building the demo scene lives in game.js. */
@@ -137,10 +137,56 @@ GW.Missions = (function () {
         return this.holdTime >= 3;
       },
       winText: 'TOWER STANDING! Eight crates held above the line.'
+    },
+
+    bell: {
+      name: 'Ring the Bell', goal: 'Guide the ball from the high shelf until it strikes the gold bell.',
+      bellAt: { x: 1130, y: 336 },
+      setup: function (world, w) {
+        ground(world, w);
+        var B = GW.Bodies;
+        // the ball starts on a high shelf at the left
+        world.addBody(B.staticBox(170, FLOOR_Y - 190, 260, 16, 'wood'));
+        var ball = B.ball(95, FLOOR_Y - 198 - 20, 20, 'rubber');
+        world.addBody(ball);
+        this.ball = ball;
+        // one stepping platform mid-way, then the bell's high platform
+        world.addBody(B.staticBox(640, FLOOR_Y - 110, 180, 16, 'wood'));
+        world.addBody(B.staticBox(1130, FLOOR_Y - 150, 240, 16, 'steel'));
+        // the bell: a gold circle hung from a crossbar on a post — the
+        // post rises from the platform (top FLOOR_Y-158) to the crossbar,
+        // whose underside (FLOOR_Y-241) just touches the bell's top.
+        world.addBody(B.staticBox(1130, FLOOR_Y - 202, 14, 88, 'wood'));
+        world.addBody(B.staticBox(1130, FLOOR_Y - 246, 70, 10, 'wood'));
+        var bell = B.ball(this.bellAt.x, this.bellAt.y, 17, 'steel');
+        bell.part = 'bell'; bell.isStatic = true;
+        bell.invMass = 0; bell.invI = 0; bell.mass = Infinity;
+        bell.fillOverride = '#ffd94d';
+        bell.mat = { name: 'Gold', density: 0.0042, friction: 0.4, restitution: 0.4, fill: '#ffd94d', edge: '#c9930a', dark: '#e0aa16' };
+        world.addBody(bell);
+        this.bell = bell;
+        GW.Game.hint('Tip: build ramps and bridges so the ball rolls, drops and hits the bell — or give it a balloon ride.');
+      },
+      check: function (world) {
+        if (!this.ball || !this.bell) return false;
+        if (this.ball.dead) { // the ball fell off-world: return it to the shelf
+          this.ball = GW.Bodies.ball(95, FLOOR_Y - 198 - 20, 20, 'rubber');
+          world.addBody(this.ball);
+          GW.Game.hint('The ball fell off the world — it has been returned to the shelf.');
+          return false;
+        }
+        var dx = this.ball.x - this.bell.x, dy = this.ball.y - this.bell.y;
+        // the strike margin is generous on purpose: a ball rolling along
+        // the platform passes just under the hanging bell, and that graze
+        // must count as a ring.
+        var rr = this.ball.r + this.bell.r + 12;
+        return dx * dx + dy * dy < rr * rr;
+      },
+      winText: 'DING! Bell rung.'
     }
   };
 
-  var order = ['free', 'delivery', 'bridge', 'demolition', 'tower'];
+  var order = ['free', 'delivery', 'bridge', 'demolition', 'tower', 'bell'];
 
   return { LIST: LIST, order: order, FLOOR_Y: FLOOR_Y };
 })();

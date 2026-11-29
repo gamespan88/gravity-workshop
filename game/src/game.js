@@ -104,7 +104,11 @@ GW.Game = (function () {
    * The stills are captured at load, so the action scenes are posed
    * deterministically instead of simulated: pieces are placed already
    * displaced, with the velocities the renderer turns into motion trails
-   * and dust pre-spawned at the impact point. Real play is untouched. */
+   * and dust pre-spawned at the impact point. Real play is untouched.
+   * Scenes: collapse (demo tower hit), bridge (car mid-crossing),
+   * demolition (pyramid half-wrecked), machine (a grand contraption
+   * mid-run), boom (a pile the instant it explodes), jump (the Bridge
+   * car airborne over the gap). */
 
   // Recompute a rope's rest length from the ball's staged position, so
   // the rope stays drawn and taut but does not yank the ball back.
@@ -198,6 +202,157 @@ GW.Game = (function () {
     }
   }
 
+  // Machine still (the v2 cover): a grand Rube-Goldberg machine caught
+  // mid-run, built large (56px crates, 180–220px planks) on its own
+  // two-segment floor with a real gap at 860..1010. Left to right: a
+  // cannon that has JUST fired, a 3-level ramp tower with a ball rolling
+  // off its top, six dominoes with the topple wave passing through, a
+  // seesaw launcher with its ball airborne, the car mid-flight over the
+  // gap, the demo tower + wrecking ball behind it, and a balloon crate
+  // rising at the far right. Every spawn contact is face-to-face; the
+  // only overlaps are the ones a still frame reads as "touching".
+  function stageMachine() {
+    var B = GW.Bodies, J = GW.Joints, F = GW.Missions.FLOOR_Y;
+    world.clear();
+    var g1 = B.staticBox(430, F + 30, 860, 60, 'stone'); g1.part = 'ground';
+    var g2 = B.staticBox(1145, F + 30, 270, 60, 'stone'); g2.part = 'ground';
+    world.addBody(g1); world.addBody(g2);
+    // — the cannon, caught the instant after firing: recoil kicked, the
+    // ball 60px past the muzzle (muzzle at 58+42=100) at trail speed.
+    var cannon = GW.Cannon.make(58, F - 20);
+    cannon.cool = 6; cannon.recoil = 1;
+    world.addBody(cannon);
+    var shot = B.ball(160, F - 22, 14, 'steel'); shot.part = 'cannonball';
+    world.addBody(shot);
+    pose(shot, 160, F - 22, 0, 640, -50, 0);
+    GW.Render.muzzleFx(104, F - 22);
+    // — ramp tower: two 56 crates, a 200 plank, one crate, a ramp block.
+    world.addBody(B.crate(215, F - 28, 56, 'wood'));
+    world.addBody(B.crate(271, F - 28, 56, 'steel'));
+    world.addBody(B.plank(243, F - 64, 200, 'wood'));
+    world.addBody(B.crate(243, F - 100, 56, 'wood'));
+    world.addBody(B.ramp(243, F - 152, 150, 48, 'wood'));
+    var roll = B.ball(300, F - 196, 20, 'rubber');
+    world.addBody(roll);
+    pose(roll, 300, F - 196, 0, -390, 60, -5);   // rolling off the ramp top
+    // — six dominoes, the wave passing through the first three.
+    var domX = [420, 466, 512, 558, 604, 650];
+    var domY = [526, 527, 532, 528, 528, 528];
+    var domTilt = [0.2, 0.5, 0.9, 0, 0, 0];
+    var domVa = [1.2, 1.8, 2.2, 0, 0, 0];
+    for (var i = 0; i < 6; i++) {
+      var d = B.plank(domX[i], domY[i], 64, i % 2 ? 'steel' : 'wood');
+      world.addBody(d);
+      pose(d, domX[i], domY[i], Math.PI / 2 + domTilt[i], 0, 0, domVa[i]);
+      if (i < 3) GW.Render.spawnDust(domX[i], F - 4, 4, 5);
+    }
+    // — seesaw launcher: plank tipped on its fulcrum, ball airborne
+    // above the raised (left) end.
+    world.addBody(B.ramp(770, F - 24, 120, 48, 'wood'));
+    var seesaw = B.plank(770, F - 57, 200, 'wood');
+    world.addBody(seesaw);
+    pose(seesaw, 770, F - 57, 0.16, 0, 0, 0);
+    var launched = B.ball(662, F - 152, 18, 'rubber');
+    world.addBody(launched);
+    pose(launched, 662, F - 152, 0, 250, -320, -4);
+    // — the demo tower and its wrecking ball, standing behind the gap.
+    var tx = 1160;
+    world.addBody(B.crate(tx - 26, F - 22, 44, 'wood'));
+    world.addBody(B.crate(tx + 26, F - 22, 44, 'wood'));
+    world.addBody(B.plank(tx, F - 52, 150, 'wood'));
+    world.addBody(B.crate(tx - 26, F - 82, 44, 'steel'));
+    world.addBody(B.crate(tx + 26, F - 82, 44, 'wood'));
+    world.addBody(B.plank(tx, F - 112, 150, 'wood'));
+    world.addBody(B.crate(tx - 26, F - 142, 44, 'wood'));
+    world.addBody(B.crate(tx + 26, F - 142, 44, 'rubber'));
+    world.addBody(B.plank(tx, F - 172, 170, 'steel'));
+    world.addBody(B.crate(tx - 26, F - 202, 44, 'wood'));
+    world.addBody(B.crate(tx + 26, F - 202, 44, 'rubber'));
+    world.addBody(B.staticBox(1100, 96, 190, 16, 'steel'));
+    var wball = B.ball(1100, 250, 28, 'steel'); wball.part = 'wrecking';
+    world.addBody(wball);
+    world.addJoint(J.rope(J.anchorBody(1100, 104), wball, 1100, 104, 1100, 222));
+    demoBall = wball;
+    // — the car, mid-flight over the gap (chassis tilted, wheels spun).
+    var car = GW.Tools.spawnCar(world, 935, F - 180);
+    pose(car.chassis, 935, F - 180, -0.12, 520, -120, -0.4);
+    pose(car.wheels[0], 896, F - 155, 0, 520, -120, 9);
+    pose(car.wheels[1], 979, F - 165, 0, 520, -120, 9);
+    pose(car.cargo, 931, F - 212, -0.12, 520, -120, -0.4);
+    // — a balloon crate rising at the far right.
+    var crate = B.crate(1252, F - 22, 44, 'wood'); world.addBody(crate);
+    var bal = B.ball(1252, F - 260, 20, 'rubber'); bal.part = 'balloon';
+    bal.attachments.push('balloon');
+    bal.forceFn = function (bb, dt, ww) { GW.Joints.balloonForce(1.15)(bb, dt, ww); };
+    world.addBody(bal);
+    pose(bal, 1252, F - 260, 0, 0, -150, 0);
+    world.addJoint(J.rope(crate, bal, 1252, F - 44, 1252, F - 240));
+  }
+
+  // Boom still: a dense pile of parts at the exact instant a bomb goes
+  // off in its middle — eight pieces already flying outward with radial
+  // velocities, the explosion's own flash/ring/sparks/scorch spawned,
+  // and untouched stacks at both edges for contrast.
+  function stageBoom() {
+    var B = GW.Bodies, F = GW.Missions.FLOOR_Y;
+    world.clear();
+    var g = B.staticBox(640, F + 30, 1280, 60, 'stone'); g.part = 'ground';
+    world.addBody(g);
+    // untouched stacks at the edges
+    world.addBody(B.crate(120, F - 28, 56, 'wood'));
+    world.addBody(B.crate(120, F - 84, 56, 'steel'));
+    world.addBody(B.crate(1160, F - 28, 56, 'wood'));
+    world.addBody(B.crate(1160, F - 84, 56, 'rubber'));
+    world.addBody(B.plank(1160, F - 120, 180, 'steel'));
+    // the pile's ground row, still in place around the blast
+    world.addBody(B.plank(350, F - 8, 180, 'wood'));
+    world.addBody(B.crate(470, F - 28, 56, 'wood'));
+    world.addBody(B.ball(745, F - 24, 24, 'ice'));
+    world.addBody(B.crate(810, F - 28, 56, 'stone'));
+    // eight pieces caught mid-blast, flying radially from (640, F-90)
+    var c1 = B.crate(545, F - 165, 56, 'wood'); world.addBody(c1);
+    pose(c1, 545, F - 165, 0.7, -330, -260, -4);
+    var c2 = B.crate(735, F - 170, 56, 'steel'); world.addBody(c2);
+    pose(c2, 735, F - 170, -0.5, 350, -280, 5);
+    var b3 = B.ball(640, F - 242, 22, 'rubber'); world.addBody(b3);
+    pose(b3, 640, F - 242, 0, 30, -430, 3);
+    var p4 = B.plank(555, F - 262, 200, 'wood'); world.addBody(p4);
+    pose(p4, 555, F - 262, 0.9, -210, -330, -6);
+    var p5 = B.plank(730, F - 277, 200, 'steel'); world.addBody(p5);
+    pose(p5, 730, F - 277, -0.8, 230, -350, 6);
+    var c6 = B.crate(468, F - 230, 44, 'ice'); world.addBody(c6);
+    pose(c6, 468, F - 230, 1.2, -420, -160, -7);
+    var c7 = B.crate(815, F - 227, 44, 'stone'); world.addBody(c7);
+    pose(c7, 815, F - 227, -1.1, 430, -180, 7);
+    var b8 = B.ball(692, F - 312, 18, 'steel'); world.addBody(b8);
+    pose(b8, 692, F - 312, 0, 150, -380, 4);
+    // the blast itself, plus dust kicked up along the ground
+    GW.Render.explodeFx(640, F - 90, 150);
+    GW.Render.spawnDust(640, F - 15, 12, 9);
+    GW.Render.spawnDust(520, F - 10, 6, 6);
+    GW.Render.spawnDust(760, F - 10, 6, 6);
+  }
+
+  // Jump still: the Bridge mission, but instead of crossing on planks
+  // the car is AIRBORNE over the gap — nose up, wheels spinning — with
+  // a half-built bridge below it: one plank laid from the left cliff,
+  // a second plank already falling into the chasm.
+  function stageJump() {
+    var B = GW.Bodies, F = GW.Missions.FLOOR_Y;
+    var car = mission && mission.car;
+    if (car && car.chassis) {
+      pose(car.chassis, 610, F - 160, -0.15, 540, -160, -0.5);
+      pose(car.wheels[0], 572, F - 134, 0, 540, -160, 10);
+      pose(car.wheels[1], 654, F - 146, 0, 540, -160, 10);
+      pose(car.cargo, 605, F - 192, -0.15, 540, -160, -0.5);
+    }
+    world.addBody(B.plank(545, F - 8, 200, 'wood'));
+    var falling = B.plank(695, F + 95, 180, 'steel');
+    world.addBody(falling);
+    pose(falling, 695, F + 95, 0.7, 60, 260, 2.5);
+    GW.Render.spawnDust(492, F - 4, 8, 6);   // dust where the car launched
+  }
+
   /* ---------- missions ---------- */
   function loadMission(key) {
     missionKey = key; won = false; G.selected = null;
@@ -268,6 +423,10 @@ GW.Game = (function () {
         markActive('.matbtn[data-mat]', 'data-mat', key);
       });
       mats.appendChild(btn);
+    });
+    document.getElementById('btn-kit').addEventListener('click', function () {
+      GW.Tools.spawnMachineKit(world, 330, GW.Missions.FLOOR_Y);
+      refreshHud();
     });
     document.getElementById('btn-topple').addEventListener('click', topple);
     document.getElementById('btn-demo').addEventListener('click', function () { loadMission('free'); });
@@ -372,6 +531,7 @@ GW.Game = (function () {
       GW.Render.noteImpacts(world);
       GW.Render.noteTrails(world);
       GW.Render.stepEffects(dt * (slowmo ? 0.35 : 1));
+      if (GW.Cannon) GW.Cannon.step(world, dt * (slowmo ? 0.35 : 1));
       if (steps) refreshHud();
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -413,11 +573,15 @@ GW.Game = (function () {
     });
     var shot = new URLSearchParams(location.search).get('shot');
     if (shot === 'bridge') { loadMission('bridge'); stageBridge(); }
+    else if (shot === 'jump') { loadMission('bridge'); stageJump(); }
     else if (shot === 'demolition') { loadMission('demolition'); stageDemolition(); }
     else if (shot === 'delivery') loadMission('delivery');
     else if (shot === 'tower') loadMission('tower');
+    else if (shot === 'bell') loadMission('bell');
     else loadMission('free');
     if (shot === 'collapse') stageCollapse();
+    else if (shot === 'machine') stageMachine();
+    else if (shot === 'boom') stageBoom();
     requestAnimationFrame(frame);
   }
 

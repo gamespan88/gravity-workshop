@@ -1,9 +1,11 @@
 'use strict';
 /* GRAVITY WORKSHOP — render.js
- * Canvas renderer: blueprint workshop backdrop, textured materials (wood
- * grain, steel rivets, ice sheen, rubber tread, stone speckle), soft shadows,
- * dust puffs on hard impacts, explosion flash and particles, motion trails
- * on fast bodies, and the mission props (goal zone, flag, tower line).
+ * Canvas renderer: a gradient workshop backdrop (deep slate to a warm
+ * horizon, distant crane skyline, faint blueprint grid), textured materials
+ * (wood grain, steel rivets, ice sheen, rubber tread, stone speckle), soft
+ * shadows, dust puffs on hard impacts, explosion and muzzle-flash particles,
+ * motion trails on fast bodies, the cannon and bell part drawings, and the
+ * mission props (goal zone, flag, tower line, bell label).
  * One job: draw the world. It never changes the simulation. */
 window.GW = window.GW || {};
 
@@ -19,6 +21,19 @@ GW.Render = (function () {
         life: 0, max: 0.5 + Math.random() * 0.4, size: 3 + Math.random() * (power || 5)
       });
     }
+  }
+  function muzzleFx(x, y) {
+    // a cannon's muzzle blast: one bright flash, a fan of sparks, and a
+    // puff of dust — deliberately no scorch and no shockwave ring.
+    effects.push({ kind: 'flash', x: x, y: y, life: 0, max: 0.14, size: 48 });
+    for (var i = 0; i < 9; i++) {
+      var a = (Math.random() - 0.5) * 0.9, sp = 200 + Math.random() * 320;
+      effects.push({
+        kind: 'spark', x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        life: 0, max: 0.25 + Math.random() * 0.25, size: 2 + Math.random() * 3
+      });
+    }
+    spawnDust(x + 6, y + 8, 5, 5);
   }
   function explodeFx(x, y, radius) {
     effects.push({ kind: 'scorch', x: x, y: y, life: 0, max: 6, size: radius * 0.55 });
@@ -65,30 +80,64 @@ GW.Render = (function () {
 
   /* ---------- world drawing ---------- */
   function drawBackground(ctx, w, h) {
-    ctx.fillStyle = '#20303f';
+    // vertical gradient: deep slate blue up top, opening to a slightly
+    // warmer horizon band where the floor sits, then dark again below.
+    var grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, '#121d29');
+    grad.addColorStop(0.62, '#22364a');
+    grad.addColorStop(0.76, '#4c4438');
+    grad.addColorStop(0.82, '#2a3644');
+    grad.addColorStop(1, '#17242f');
+    ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = 'rgba(140,190,230,0.13)'; ctx.lineWidth = 1;
+    drawSkyline(ctx, w, h);
+    // the blueprint grid, kept faint over the gradient
+    ctx.strokeStyle = 'rgba(140,190,230,0.07)'; ctx.lineWidth = 1;
     ctx.beginPath();
     for (var x = 0; x <= w; x += 20) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, h); }
     for (var y = 0; y <= h; y += 20) { ctx.moveTo(0, y + 0.5); ctx.lineTo(w, y + 0.5); }
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(140,190,230,0.22)';
+    ctx.strokeStyle = 'rgba(140,190,230,0.11)';
     ctx.beginPath();
     for (var x2 = 0; x2 <= w; x2 += 100) { ctx.moveTo(x2 + 0.5, 0); ctx.lineTo(x2 + 0.5, h); }
     for (var y2 = 0; y2 <= h; y2 += 100) { ctx.moveTo(0, y2 + 0.5); ctx.lineTo(w, y2 + 0.5); }
     ctx.stroke();
   }
 
+  // Distant workshop skyline along the horizon: plain dark roofline and
+  // crane silhouettes, no detail — depth behind the action, nothing more.
+  function drawSkyline(ctx, w, h) {
+    var horizon = h * 0.778;   // the floor line in a 720-tall world
+    ctx.fillStyle = 'rgba(8,12,18,0.5)';
+    // rooftops
+    ctx.fillRect(0, horizon - 44, 150, 44);
+    ctx.fillRect(178, horizon - 28, 118, 28);
+    ctx.fillRect(872, horizon - 36, 168, 36);
+    ctx.fillRect(1086, horizon - 24, 194, 24);
+    ctx.fillRect(596, horizon - 18, 96, 18);
+    // crane one: mast, jib, counter-jib and a hanging hook line
+    ctx.fillRect(352, horizon - 118, 8, 118);
+    ctx.fillRect(292, horizon - 122, 196, 7);
+    ctx.fillRect(292, horizon - 122, 26, 16);
+    ctx.fillRect(466, horizon - 115, 3, 42);
+    ctx.fillRect(458, horizon - 73, 18, 8);
+    // crane two, smaller and further right
+    ctx.fillRect(742, horizon - 84, 6, 84);
+    ctx.fillRect(700, horizon - 87, 138, 5);
+    ctx.fillRect(820, horizon - 82, 2, 30);
+    ctx.fillRect(814, horizon - 52, 14, 6);
+  }
+
   function drawBody(ctx, b) {
     ctx.save();
     ctx.translate(b.x, b.y);
     ctx.rotate(b.angle);
-    ctx.fillStyle = 'rgba(0,0,0,0.18)';
-    if (b.shape === 'circle') { ctx.beginPath(); ctx.ellipse(4, 6, b.r, b.r * 0.92, 0, 0, Math.PI * 2); ctx.fill(); }
-    else ctx.fillRect(-b.hw + 4, -b.hh + 6, b.hw * 2, b.hh * 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    if (b.shape === 'circle') { ctx.beginPath(); ctx.ellipse(5, 8, b.r, b.r * 0.92, 0, 0, Math.PI * 2); ctx.fill(); }
+    else ctx.fillRect(-b.hw + 5, -b.hh + 8, b.hw * 2, b.hh * 2);
     var m = b.mat;
     ctx.fillStyle = b.fillOverride || m.fill;
-    ctx.strokeStyle = m.edge; ctx.lineWidth = 2;
+    ctx.strokeStyle = m.edge; ctx.lineWidth = 3;
     if (b.shape === 'circle') {
       ctx.beginPath(); ctx.arc(0, 0, b.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       drawCircleTexture(ctx, b);
@@ -98,6 +147,8 @@ GW.Render = (function () {
       drawBoxTexture(ctx, b);
     }
     if (b.isStar) drawStar(ctx, 0, 0, 15);
+    if (b.part === 'cannon') drawCannon(ctx, b);
+    if (b.part === 'bell') drawBell(ctx, b);
     if (b.sleeping && !b.isStatic) { // a settled body, honestly shown resting
       ctx.fillStyle = 'rgba(230,240,250,0.75)';
       ctx.font = 'bold 13px system-ui, sans-serif'; ctx.textAlign = 'center';
@@ -195,6 +246,32 @@ GW.Render = (function () {
     ctx.beginPath(); ctx.moveTo(-9, b.hh); ctx.lineTo(0, b.hh + flick + 14); ctx.lineTo(9, b.hh); ctx.closePath(); ctx.fill();
     ctx.restore();
   }
+  // A cannon is drawn over its steel base box: a barrel pointing right
+  // (+x, the way it fires) that kicks back by b.recoil just after a shot,
+  // a muzzle ring, and two squat feet. Drawn in body space.
+  function drawCannon(ctx, b) {
+    var kick = (b.recoil || 0) * 7;
+    ctx.fillStyle = '#39434e';
+    ctx.fillRect(-b.hw + 3, b.hh - 9, 13, 9);
+    ctx.fillRect(b.hw - 16, b.hh - 9, 13, 9);
+    ctx.fillStyle = '#4a5661';
+    ctx.fillRect(-8 - kick, -9, 44, 18);
+    ctx.fillStyle = '#2e363e';
+    ctx.fillRect(30 - kick, -11, 8, 22);
+    ctx.fillStyle = '#d8dee6';
+    ctx.beginPath(); ctx.arc(-12, 2, 5, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // The mission bell: a gold dome over the gold circle the factory made —
+  // a knob on top, a clapper below, and a bright rim arc.
+  function drawBell(ctx, b) {
+    ctx.fillStyle = '#c9930a';
+    ctx.beginPath(); ctx.arc(0, -b.r - 2, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, b.r * 0.52, 3.4, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, b.r - 2.5, -2.2, -0.9); ctx.stroke();
+  }
+
   function drawStar(ctx, x, y, r) {
     ctx.save(); ctx.translate(x, y);
     ctx.fillStyle = '#fff3a0'; ctx.strokeStyle = '#c9930a'; ctx.lineWidth = 1.6;
@@ -251,6 +328,10 @@ GW.Render = (function () {
       ctx.fillStyle = '#ffffff'; ctx.font = 'bold 14px system-ui, sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('FINISH', mission.flagX + 8, fy - 118);
     }
+    if (mission.bellAt) {
+      ctx.fillStyle = '#ffd94d'; ctx.font = 'bold 14px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('🔔 BELL', mission.bellAt.x, mission.bellAt.y - 36);
+    }
     if (mission.lineY) {
       ctx.strokeStyle = '#ffd94d'; ctx.lineWidth = 2.5; ctx.setLineDash([12, 8]);
       ctx.beginPath(); ctx.moveTo(0, mission.lineY); ctx.lineTo(world.bounds.w, mission.lineY); ctx.stroke();
@@ -300,7 +381,7 @@ GW.Render = (function () {
   }
 
   return {
-    draw: draw, spawnDust: spawnDust, explodeFx: explodeFx,
+    draw: draw, spawnDust: spawnDust, explodeFx: explodeFx, muzzleFx: muzzleFx,
     stepEffects: stepEffects, noteImpacts: noteImpacts, noteTrails: noteTrails
   };
 })();

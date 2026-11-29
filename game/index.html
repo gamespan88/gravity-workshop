@@ -27,11 +27,13 @@
     <button class="spawnbtn" data-spawn="car">🚗 Car</button>
     <button class="spawnbtn" data-spawn="thruster">🔥 Thruster Block</button>
     <button class="spawnbtn" data-spawn="balloon">🎈 Balloon Ball</button>
+    <button class="spawnbtn" data-spawn="cannon">💥 Cannon</button>
 
     <h2>MATERIAL</h2>
     <div id="materials"></div>
 
     <h2>WORKSHOP</h2>
+    <button class="toolbtn" id="btn-kit">⚙ Machine Kit</button>
     <button class="toolbtn" id="btn-topple">💥 TOPPLE IT!</button>
     <button class="toolbtn" id="btn-snap">🧲 Grid Snap: ON</button>
     <button class="toolbtn" id="btn-demo">🏗 Rebuild Demo</button>
@@ -47,6 +49,7 @@
           <option value="bridge">Bridge</option>
           <option value="demolition">Demolition</option>
           <option value="tower">Tower</option>
+          <option value="bell">Ring the Bell</option>
         </select>
       </label>
       <button id="btn-restart" title="Restart this mission">↺ Restart</button>
@@ -85,6 +88,7 @@
 <script src="./src/bodies.js"></script>
 <script src="./src/joints.js"></script>
 <script src="./src/tools.js"></script>
+<script src="./src/cannon.js"></script>
 <script src="./src/missions.js"></script>
 <script src="./src/render.js"></script>
 <script src="./src/game.js"></script>
