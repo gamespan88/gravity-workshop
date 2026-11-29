@@ -204,7 +204,15 @@ GW.Game = (function () {
 
   // Machine still (the v2 cover): a grand Rube-Goldberg machine caught
   // mid-run, built large (56px crates, 180–220px planks) on its own
-  // two-segment floor with a real gap at 860..1010. Left to right: a
+  // two-segment floor with a real gap at 860..1010. Staged inside the
+  // TOWER mission (init loads 'tower' first): this function's opening
+  // world.clear() removes the tower setup's ground + 8 loose crates,
+  // while the mission itself stays active — its goal text, dropdown
+  // state and dashed target line all render from the live mission.
+  // The tower win cannot fire here: the check only counts the setup's
+  // own crates (frozen off-world at y = FLOOR_Y-30), and no staged
+  // crate centre rises above y = FLOOR_Y-212 (the flying car's cargo).
+  // Left to right: a
   // cannon that has JUST fired, a 3-level ramp tower with a ball rolling
   // off its top, six dominoes with the topple wave passing through, a
   // seesaw launcher with its ball airborne, the car mid-flight over the
@@ -578,9 +586,9 @@ GW.Game = (function () {
     else if (shot === 'delivery') loadMission('delivery');
     else if (shot === 'tower') loadMission('tower');
     else if (shot === 'bell') loadMission('bell');
+    else if (shot === 'machine') { loadMission('tower'); stageMachine(); }
     else loadMission('free');
     if (shot === 'collapse') stageCollapse();
-    else if (shot === 'machine') stageMachine();
     else if (shot === 'boom') stageBoom();
     requestAnimationFrame(frame);
   }
