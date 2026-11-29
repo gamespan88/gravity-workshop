@@ -1,3 +1,16 @@
+// Gravity Workshop — the entrypoint that hands this game in.
+//
+// What it delivers: the finished Gravity Workshop game in game/ (plain static files a desktop
+// browser runs offline from game/index.html) together with the screenshots in screenshots/. It
+// copies both folders into the output directory — MAKEFUN_OUTPUT_DIR when set, /output
+// otherwise — and then writes dossier.json there with the vendored make.fun library's
+// buildDossier, measured against the caps declared below; if the dossier builder refuses the
+// entry, every refusal is printed and the run exits 1.
+//
+// The output directory itself is never deleted or replaced: the grader mounts /output, so
+// removing the directory would remove the mount point and fail the run. This program only makes
+// sure the directory exists and writes into it, leaving the directory itself exactly as found.
+//
 // A working best-game-01 entry (Node 22, standard library only): the game is this directory's
 // game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
 // modules, no library and no network request), and the program hands it in. It copies game/ and
@@ -39,10 +52,11 @@ const caps: DossierCaps = {
   game_path_max_bytes: 1000,
 };
 try {
-  writeFileSync(
-    join(out, 'dossier.json'),
-    buildDossier(out, caps),
-  );
+  const dossier = buildDossier(out, caps);
+  writeFileSync(join(out, 'dossier.json'), dossier);
+  const delivered = readdirSync(join(out, 'game'), { recursive: true }).length
+    + readdirSync(join(out, 'screenshots'), { recursive: true }).length;
+  console.log(`main.ts: Gravity Workshop handed in: ${delivered} files delivered to ${out}, dossier.json ${dossier.byteLength.toLocaleString('en-US')} bytes`);
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   // buildDossier stops at its first refusal; print every one, each path with the cap it is over, and exit 1. The
